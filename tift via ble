@@ -1,0 +1,8 @@
+let sensorValue = 0
+bluetooth.startUartService()
+basic.showString("BLE")
+basic.forever(function () {
+    sensorValue = pins.analogReadPin(AnalogPin.P0)
+    bluetooth.uartWriteString("" + sensorValue + "\n")
+    basic.pause(15000)
+})
