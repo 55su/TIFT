@@ -1,8 +1,50 @@
 let sensorValue = 0
+let temp = 0
+let humidity = 0
+let loading = 0
+// Start Bluetooth and initialize OLED display
 bluetooth.startUartService()
-basic.showString("BLE")
+OLED.init(128, 64)
+// Loading animation on startup
+for (let index = 0; index < 100; index++) {
+    OLED.drawLoading(loading)
+    loading += 1
+    basic.pause(100)
+}
+OLED.clear()
 basic.forever(function () {
-    sensorValue = pins.analogReadPin(AnalogPin.P0)
-    bluetooth.uartWriteString("" + sensorValue + "\n")
-    basic.pause(15000)
+    // 1. Query the sensor and verify the checksum
+    dht11_dht22.queryData(
+    DHTtype.DHT11,
+    DigitalPin.P1,
+    true,
+    false,
+    true
+    )
+    while (humidity == -999) {
+        // 1. Query the sensor and verify the checksum
+        dht11_dht22.queryData(
+        DHTtype.DHT11,
+        DigitalPin.P1,
+        true,
+        false,
+        true
+        )
+    }
+    // 2. Read the verified data
+    humidity = dht11_dht22.readData(dataType.humidity)
+    temp = dht11_dht22.readData(dataType.temperature)
+    sensorValue = humidity
+    bluetooth.uartWriteString("" + humidity + "," + temp + "\n")
+    // Update OLED Display
+    OLED.clear()
+    OLED.writeStringNewLine("55SU THE INVINCIBLES")
+    OLED.newLine()
+    OLED.writeString("Humidity: ")
+    OLED.writeNum(humidity)
+    OLED.newLine()
+    OLED.writeString("Temperature: ")
+    OLED.writeNum(temp)
+    // Wait 30 seconds before next reading
+    basic.pause(30000)
 })
