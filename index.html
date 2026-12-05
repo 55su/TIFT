@@ -219,6 +219,10 @@
             visibility: hidden;
             pointer-events: none;
         }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #070B14; }
+        ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #38BDF8; }
     </style>
 </head>
 <body class="bg-[#070B14] text-slate-100 min-h-screen flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-200">
@@ -444,8 +448,8 @@
         </div>
 
         <!-- Admin-Only Panel -->
-        <div id="admin-stats-panel" class="hidden mb-8 bg-[#0E1626] border border-amber-500/40 rounded-2xl p-6 shadow-2xl text-left transition-all">
-            <div class="flex flex-wrap items-center justify-between gap-4 pb-4 mb-4 border-b border-[#1E293B]">
+        <div id="admin-stats-panel" class="hidden mb-8 bg-[#0E1626] border border-amber-500/40 rounded-2xl p-6 shadow-2xl text-left transition-all space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#1E293B]">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-mono font-bold text-base shadow-inner border border-amber-500/30">
                         🛡️
@@ -461,27 +465,37 @@
             </div>
 
             <!-- Admin Cloud Feed Override Controls -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div class="bg-[#070B14] border border-[#1E293B] rounded-xl p-4 shadow-inner">
                     <div class="flex items-center justify-between mb-2">
-                        <label class="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold">Push Humidity to Field 2 (%)</label>
-                        <span id="override-status-badge" class="hidden text-[10px] font-mono bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded border border-amber-500/30">Cloud Override Active</span>
+                        <label class="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold">Push Humidity (Field 2)</label>
+                        <span id="override-status-badge" class="hidden text-[10px] font-mono bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded border border-amber-500/30">Active</span>
                     </div>
                     <div class="flex items-center gap-2">
                         <input type="number" id="admin-override-humidity" min="0" max="100" placeholder="e.g. 85" 
                                class="bg-[#0E1626] border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-mono text-white w-full focus:outline-none focus:border-amber-500">
                         <button onclick="pushHumidityToThingSpeak()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold text-xs uppercase rounded-xl shrink-0 cursor-pointer">
-                            Push to Cloud
+                            Push
                         </button>
                     </div>
                 </div>
                 <div class="bg-[#070B14] border border-[#1E293B] rounded-xl p-4 shadow-inner">
-                    <label class="text-[11px] font-mono uppercase tracking-wider text-slate-400 block font-bold mb-2">Push Visitor Count to Field 3</label>
+                    <label class="text-[11px] font-mono uppercase tracking-wider text-slate-400 block font-bold mb-2">Push Temp (Field 5 °C)</label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="admin-override-temp" step="0.1" placeholder="e.g. 24.5" 
+                               class="bg-[#0E1626] border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-mono text-white w-full focus:outline-none focus:border-amber-500">
+                        <button onclick="pushTempToThingSpeak()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold text-xs uppercase rounded-xl shrink-0 cursor-pointer">
+                            Push
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-[#070B14] border border-[#1E293B] rounded-xl p-4 shadow-inner">
+                    <label class="text-[11px] font-mono uppercase tracking-wider text-slate-400 block font-bold mb-2">Push Visitors (Field 3)</label>
                     <div class="flex items-center gap-2">
                         <input type="number" id="admin-override-visitors" min="1" placeholder="e.g. 2500" 
                                class="bg-[#0E1626] border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-mono text-white w-full focus:outline-none focus:border-amber-500">
-                        <button onclick="pushVisitorToThingSpeak()" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold text-xs uppercase rounded-xl shrink-0 cursor-pointer">
-                            Update
+                        <button onclick="pushVisitorToThingSpeak()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold text-xs uppercase rounded-xl shrink-0 cursor-pointer">
+                            Push
                         </button>
                     </div>
                 </div>
@@ -502,6 +516,118 @@
                     <button onclick="deleteBroadcastCompletely()" data-i18n="deleteBroadcastBtn" class="px-3.5 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 font-mono text-xs uppercase rounded-xl transition-colors shrink-0 cursor-pointer">
                         Delete
                     </button>
+                </div>
+            </div>
+
+            <!-- ADMIN ONLY: Embedded Web Bluetooth (BLE) Bridge Gateway -->
+            <div class="bg-[#070B14] border border-sky-500/40 rounded-2xl p-5 sm:p-6 shadow-inner space-y-5">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[#1E293B] pb-4">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="text-[10px] font-mono uppercase tracking-widest text-sky-400 font-bold">Admin Hardware Gateway</span>
+                            <span id="ble-status-badge" class="inline-flex items-center gap-1.5 bg-[#0E1626] px-2.5 py-0.5 rounded-full border border-[#1E293B]">
+                                <span id="ble-status-dot" class="relative flex h-2 w-2">
+                                    <span class="relative inline-flex rounded-full h-2 w-2 bg-slate-500"></span>
+                                </span>
+                                <span id="ble-status-text" class="text-[10px] font-mono font-bold uppercase text-slate-400">Disconnected</span>
+                            </span>
+                        </div>
+                        <h4 class="text-base sm:text-lg font-bold font-mono text-white">micro:bit BLE &rarr; ThingSpeak Bridge</h4>
+                        <p class="text-xs text-slate-400 mt-0.5">Connect your BBC micro:bit via Chrome/Edge Web Bluetooth to stream Humidity (Field 2) &amp; Temp (Field 5).</p>
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <button type="button" id="bleConnectBtn" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-lg shadow-sky-500/20 transition-all cursor-pointer">
+                            📡 Connect micro:bit
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Bridge Telemetry Readout -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="bg-[#0E1626] border border-[#1E293B] rounded-xl p-3.5 flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase text-slate-400 block font-bold">BLE Humidity (F2)</span>
+                            <span id="ble-val-humidity" class="text-2xl font-extrabold font-mono text-sky-400">--%</span>
+                        </div>
+                        <span class="text-lg">💧</span>
+                    </div>
+                    <div class="bg-[#0E1626] border border-[#1E293B] rounded-xl p-3.5 flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase text-slate-400 block font-bold">BLE Temp (F5)</span>
+                            <span id="ble-val-temp" class="text-2xl font-extrabold font-mono text-amber-400">--°C</span>
+                        </div>
+                        <span class="text-lg">🌡️</span>
+                    </div>
+                    <div class="bg-[#0E1626] border border-[#1E293B] rounded-xl p-3.5 flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase text-slate-400 block font-bold">Last Cloud Sync</span>
+                            <span id="ble-val-entry" class="text-lg font-extrabold font-mono text-emerald-400">#--</span>
+                            <span id="ble-val-sync-time" class="text-[10px] font-mono text-slate-500 block">Waiting...</span>
+                        </div>
+                        <span class="text-lg">☁️</span>
+                    </div>
+                </div>
+
+                <!-- Terminal Log & MakeCode Reference Toggle -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">Live BLE UART Console</span>
+                        <div class="flex items-center gap-3">
+                            <button type="button" onclick="toggleMakeCodeBox()" class="text-[11px] font-mono text-amber-400 hover:text-amber-300 underline cursor-pointer">
+                                📋 View / Copy micro:bit MakeCode
+                            </button>
+                            <button type="button" id="bleClearLogBtn" class="text-[11px] font-mono text-slate-400 hover:text-sky-400 cursor-pointer">
+                                Clear Log
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Collapsible MakeCode Box -->
+                    <div id="makecode-snippet-box" class="hidden bg-[#0E1626] border border-amber-500/30 rounded-xl p-4 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-mono text-amber-300 font-bold">MakeCode TypeScript (DHT11 + OLED + BLE UART)</span>
+                            <button type="button" onclick="copyMakeCodeSnippet()" id="copy-mc-btn" class="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-lg text-[10px] font-mono font-bold uppercase cursor-pointer">
+                                Copy Code
+                            </button>
+                        </div>
+                        <pre id="makecode-source" class="bg-[#070B14] border border-[#1E293B] rounded-lg p-3 text-[11px] font-mono text-sky-300 overflow-x-auto leading-relaxed">let temp = 0
+let humidity = 0
+let loading = 0
+
+bluetooth.startUartService()
+OLED.init(128, 64)
+
+for (let index = 0; index &lt; 100; index++) {
+    OLED.drawLoading(loading)
+    loading += 1
+    basic.pause(100)
+}
+OLED.clear()
+
+basic.forever(function () {
+    dht11_dht22.queryData(DHTtype.DHT11, DigitalPin.P0, true, false, true)
+    if (dht11_dht22.readDataSuccessful()) {
+        humidity = dht11_dht22.readData(dataType.humidity)
+        temp = dht11_dht22.readData(dataType.temperature)
+        bluetooth.uartWriteString("" + humidity + "," + temp + "\n")
+        OLED.clear()
+        OLED.writeStringNewLine("55SU THE INVINCIBLES")
+        OLED.newLine()
+        OLED.writeString("Humidity: ")
+        OLED.writeNum(humidity)
+        OLED.writeString("%")
+        OLED.newLine()
+        OLED.writeString("Temp: ")
+        OLED.writeNum(temp)
+        OLED.writeString(" C")
+    }
+    basic.pause(15000)
+})</pre>
+                    </div>
+
+                    <div id="ble-log" class="bg-[#0E1626] border border-[#1E293B] rounded-xl p-3.5 h-44 overflow-y-auto font-mono text-xs space-y-1 text-slate-300">
+                        <div class="text-slate-500">[BRIDGE] Ready. Click "Connect micro:bit" in Chrome/Edge to start streaming telemetry...</div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -563,6 +689,7 @@
                 clearRoad: "Clear Road",
                 fogActive: "Fog Active",
                 humidityTitle: "Humidity",
+                temperatureTitle: "Temperature",
                 estVisibility: "Est. Visibility",
                 safeSpeed: "Safe Speed Limit",
                 safetyAdvice: "Safety Advice:",
@@ -608,6 +735,7 @@
                 clearRoad: "Чист път",
                 fogActive: "Мъгла",
                 humidityTitle: "Влажност",
+                temperatureTitle: "Температура",
                 estVisibility: "Видимост",
                 safeSpeed: "Препоръчителна скорост",
                 safetyAdvice: "Съвет за безопасност:",
@@ -668,7 +796,8 @@
             TS_FEEDS: {
                 counter: `${THINGSPEAK_BASE_URL}/fields/3/last.json?api_key=${THINGSPEAK_READ_KEY}`,
                 hba: `${THINGSPEAK_BASE_URL}/fields/2/last.json?api_key=${THINGSPEAK_READ_KEY}`,
-                broadcast: `${THINGSPEAK_BASE_URL}/fields/4/last.json?api_key=${THINGSPEAK_READ_KEY}`
+                broadcast: `${THINGSPEAK_BASE_URL}/fields/4/last.json?api_key=${THINGSPEAK_READ_KEY}`,
+                temp: `${THINGSPEAK_BASE_URL}/fields/5/last.json?api_key=${THINGSPEAK_READ_KEY}`
             }
         };
 
@@ -732,6 +861,26 @@
                 }
             } catch (err) {
                 console.error('Error posting visitor count:', err);
+            }
+        }
+
+        async function pushTempToThingSpeak() {
+            const input = document.getElementById('admin-override-temp');
+            if (!input || input.value === '') return;
+            const val = parseFloat(input.value);
+            if (!isNaN(val)) {
+                try {
+                    const entryId = await writeToThingSpeak({ field5: val });
+                    if (entryId > 0) {
+                        input.value = '';
+                        refreshTelemetry();
+                        alert('Temperature pushed to ThingSpeak Field 5!');
+                    } else {
+                        alert('ThingSpeak rate limit: please wait 15 seconds between updates.');
+                    }
+                } catch (e) {
+                    console.error('Error pushing temperature override:', e);
+                }
             }
         }
 
@@ -860,15 +1009,13 @@
                     (position) => {
                         const currentLat = position.coords.latitude;
                         const currentLon = position.coords.longitude;
-                        const currentTime = position.timestamp; // in milliseconds
-                        const speedMps = position.coords.speed; // meters per second
+                        const currentTime = position.timestamp;
+                        const speedMps = position.coords.speed;
 
-                        // 1. If the browser natively supports speed, use it (converted to km/h)
                         if (speedMps !== null && speedMps >= 0) {
                             currentGpsSpeedKmH = Math.round(speedMps * 3.6);
                         } 
                         else if (previousGpsPosition) {
-                            // 2. Fallback: Calculate distance over time change using Haversine formula
                             const distanceMeters = getHaversineDistance(
                                 previousGpsPosition.lat, 
                                 previousGpsPosition.lon, 
@@ -884,7 +1031,6 @@
                             }
                         }
 
-                        // Update previous position for the next calculation tick
                         previousGpsPosition = {
                             lat: currentLat,
                             lon: currentLon,
@@ -906,7 +1052,7 @@
         }
 
         function getHaversineDistance(lat1, lon1, lat2, lon2) {
-            const R = 6371000; // Earth's radius in meters
+            const R = 6371000;
             const toRad = (deg) => (deg * Math.PI) / 180;
 
             const dLat = toRad(lat2 - lat1);
@@ -918,7 +1064,7 @@
                 Math.sin(dLon / 2) * Math.sin(dLon / 2);
 
             const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-            return R * c; // Distance in meters
+            return R * c;
         }
 
         function updateGpsSpeedSign() {
@@ -1113,6 +1259,23 @@
             }
         }
 
+        function toggleMakeCodeBox() {
+            const box = document.getElementById('makecode-snippet-box');
+            if (box) box.classList.toggle('hidden');
+        }
+
+        function copyMakeCodeSnippet() {
+            const codeEl = document.getElementById('makecode-source');
+            const btn = document.getElementById('copy-mc-btn');
+            if (!codeEl) return;
+            navigator.clipboard.writeText(codeEl.textContent).then(() => {
+                if (btn) {
+                    btn.textContent = "Copied!";
+                    setTimeout(() => { btn.textContent = "Copy Code"; }, 2000);
+                }
+            });
+        }
+
         function calculateFogStatus(humidity) {
             const h = Number(humidity);
             const t = TRANSLATIONS[currentLang];
@@ -1215,6 +1378,90 @@
             };
         }
 
+        // ==========================================
+        // ADMIN WEB BLUETOOTH (BLE) BRIDGE LOGIC
+        // ==========================================
+        const UART_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+        const UART_TX_CHARACTERISTIC_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+        let bleLastUploadTime = 0;
+        let bleRxBuffer = "";
+
+        function bleLog(msg, type = "info") {
+            const logDiv = document.getElementById("ble-log");
+            if (!logDiv) return;
+            const time = new Date().toLocaleTimeString();
+            let colorClass = "text-slate-300";
+            if (type === "success") colorClass = "text-emerald-400 font-semibold";
+            if (type === "warn") colorClass = "text-amber-400";
+            if (type === "error") colorClass = "text-red-400 font-semibold";
+            if (type === "data") colorClass = "text-sky-300";
+
+            const line = document.createElement("div");
+            line.className = colorClass;
+            line.textContent = `[${time}] ${msg}`;
+            logDiv.prepend(line);
+        }
+
+        function setBleConnectionStatus(connected) {
+            const statusDot = document.getElementById("ble-status-dot");
+            const statusText = document.getElementById("ble-status-text");
+            if (!statusDot || !statusText) return;
+            if (connected) {
+                statusDot.className = "relative flex h-2 w-2 live-pulse";
+                statusDot.innerHTML = '<span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>';
+                statusText.textContent = "Live Connected";
+                statusText.className = "text-[10px] font-mono font-bold uppercase text-emerald-400";
+            } else {
+                statusDot.className = "relative flex h-2 w-2";
+                statusDot.innerHTML = '<span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>';
+                statusText.textContent = "Disconnected";
+                statusText.className = "text-[10px] font-mono font-bold uppercase text-red-400";
+            }
+        }
+
+        async function processBlePacket(packet) {
+            const parts = packet.split(",");
+            if (parts.length < 2) {
+                bleLog(`Ignored malformed packet: "${packet}"`, "warn");
+                return;
+            }
+
+            const hum = parseFloat(parts[0]);
+            const temp = parseFloat(parts[1]);
+
+            if (isNaN(hum) || isNaN(temp) || hum === -999 || temp === -999) {
+                bleLog(`Sensor checksum error (-999) received. Skipping upload.`, "warn");
+                return;
+            }
+
+            const humEl = document.getElementById("ble-val-humidity");
+            const tempEl = document.getElementById("ble-val-temp");
+            const entryEl = document.getElementById("ble-val-entry");
+            const timeEl = document.getElementById("ble-val-sync-time");
+
+            if (humEl) humEl.textContent = `${hum.toFixed(0)}%`;
+            if (tempEl) tempEl.textContent = `${temp.toFixed(0)}°C`;
+            bleLog(`BLE Packet -> Humidity: ${hum}% | Temp: ${temp}°C`, "data");
+
+            const now = Date.now();
+            if (now - bleLastUploadTime >= 15000) {
+                bleLastUploadTime = now;
+                try {
+                    const entryId = await writeToThingSpeak({ field2: hum, field5: temp });
+                    if (entryId > 0) {
+                        if (entryEl) entryEl.textContent = `#${entryId}`;
+                        if (timeEl) timeEl.textContent = `Synced ${new Date().toLocaleTimeString()}`;
+                        bleLog(`Uploaded to ThingSpeak (Field 2 & Field 5) -> Entry #${entryId}`, "success");
+                        refreshTelemetry();
+                    } else {
+                        bleLog(`ThingSpeak rate-limited (returned 0). Will retry next cycle.`, "warn");
+                    }
+                } catch (err) {
+                    bleLog(`Network upload failed: ${err.message}`, "error");
+                }
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             applyTranslations();
             fetchThingSpeakVisitorCounter();
@@ -1234,6 +1481,60 @@
 
             if (skipIntroBtn) skipIntroBtn.addEventListener('click', closeIntro);
             if (introVideo) introVideo.addEventListener('ended', closeIntro);
+
+            const bleClearBtn = document.getElementById("bleClearLogBtn");
+            if (bleClearBtn) {
+                bleClearBtn.addEventListener("click", () => {
+                    const logDiv = document.getElementById("ble-log");
+                    if (logDiv) logDiv.innerHTML = "";
+                    bleLog("Console cleared.");
+                });
+            }
+
+            const bleConnectBtn = document.getElementById("bleConnectBtn");
+            if (bleConnectBtn) {
+                bleConnectBtn.addEventListener("click", async () => {
+                    if (!navigator.bluetooth) {
+                        bleLog("Web Bluetooth is not supported in this browser. Please use Google Chrome or Microsoft Edge.", "error");
+                        return;
+                    }
+                    try {
+                        bleLog("Scanning for BBC micro:bit over Web Bluetooth...");
+                        const device = await navigator.bluetooth.requestDevice({
+                            filters: [{ namePrefix: "BBC micro:bit" }],
+                            optionalServices: [UART_SERVICE_UUID]
+                        });
+
+                        device.addEventListener("gattserverdisconnected", () => {
+                            setBleConnectionStatus(false);
+                            bleLog("micro:bit disconnected.", "error");
+                        });
+
+                        const server = await device.gatt.connect();
+                        const service = await server.getPrimaryService(UART_SERVICE_UUID);
+                        const txCharacteristic = await service.getCharacteristic(UART_TX_CHARACTERISTIC_UUID);
+
+                        await txCharacteristic.startNotifications();
+                        setBleConnectionStatus(true);
+                        bleLog(`Connected to ${device.name}! Listening for UART packets...`, "success");
+
+                        txCharacteristic.addEventListener("characteristicvaluechanged", (event) => {
+                            const chunk = new TextDecoder().decode(event.target.value);
+                            bleRxBuffer += chunk;
+                            if (bleRxBuffer.includes("\n")) {
+                                const lines = bleRxBuffer.split("\n");
+                                bleRxBuffer = lines.pop();
+                                for (const line of lines) {
+                                    const clean = line.trim();
+                                    if (clean) processBlePacket(clean);
+                                }
+                            }
+                        });
+                    } catch (err) {
+                        bleLog(`Bluetooth Error: ${err.message}`, "error");
+                    }
+                });
+            }
 
             refreshTelemetry();
             pollIntervalTimer = setInterval(() => {
@@ -1265,6 +1566,9 @@
 
         async function fetchHighwayTelemetry(highwayConfig) {
             let overrideVal = null;
+            let tempVal = 22.5;
+
+            // Fetch Field 2 (Humidity override)
             try {
                 const hbaRes = await fetch(`${PROGRAMMER_CONFIG.TS_FEEDS.hba}&_=${Date.now()}`, { cache: 'no-store' });
                 if (hbaRes.ok) {
@@ -1278,24 +1582,48 @@
                 console.warn('ThingSpeak Field 2 override warning:', e);
             }
 
-            if (overrideVal !== null && Number.isFinite(overrideVal)) {
-                return { name: highwayConfig.name, humidity: overrideVal, timestamp: new Date(), webcamUrl: highwayConfig.webcamUrl };
-            }
-
+            // Fetch Field 5 (Temperature)
             try {
-                const response = await fetch(`${highwayConfig.thingSpeakLastUrl}&_=${Date.now()}`, { cache: 'no-store' });
-                if (response.ok) {
-                    const payload = await response.json();
-                    const val = parseThingSpeakField(payload, 1);
-                    if (val !== null && Number.isFinite(parseFloat(val))) {
-                        return { name: highwayConfig.name, humidity: parseFloat(val), timestamp: new Date(), webcamUrl: highwayConfig.webcamUrl };
+                const tempRes = await fetch(`${PROGRAMMER_CONFIG.TS_FEEDS.temp}&_=${Date.now()}`, { cache: 'no-store' });
+                if (tempRes.ok) {
+                    const tempDat = await tempRes.json();
+                    const parsedTemp = parseThingSpeakField(tempDat, 5);
+                    if (parsedTemp !== null && !isNaN(parseFloat(parsedTemp))) {
+                        tempVal = parseFloat(parsedTemp);
                     }
                 }
-            } catch (err) {
-                console.warn('ThingSpeak Field 1 fetch warning:', err);
+            } catch (e) {
+                console.warn('ThingSpeak Field 5 temp warning:', e);
             }
 
-            return { name: highwayConfig.name, humidity: highwayConfig.demoHumidity || 50, timestamp: new Date(), webcamUrl: highwayConfig.webcamUrl };
+            let humidityResult = overrideVal !== null && Number.isFinite(overrideVal) ? overrideVal : null;
+
+            if (humidityResult === null) {
+                try {
+                    const response = await fetch(`${highwayConfig.thingSpeakLastUrl}&_=${Date.now()}`, { cache: 'no-store' });
+                    if (response.ok) {
+                        const payload = await response.json();
+                        const val = parseThingSpeakField(payload, 1);
+                        if (val !== null && Number.isFinite(parseFloat(val))) {
+                            humidityResult = parseFloat(val);
+                        }
+                    }
+                } catch (err) {
+                    console.warn('ThingSpeak Field 1 fetch warning:', err);
+                }
+            }
+
+            if (humidityResult === null) {
+                humidityResult = highwayConfig.demoHumidity || 50;
+            }
+
+            return { 
+                name: highwayConfig.name, 
+                humidity: humidityResult, 
+                temperature: tempVal,
+                timestamp: new Date(), 
+                webcamUrl: highwayConfig.webcamUrl 
+            };
         }
 
         function renderHighwayCards(readings) {
@@ -1333,6 +1661,7 @@
                 updateGpsSpeedSign();
 
                 const humidityDisplay = Number.isFinite(item.humidity) ? `${item.humidity.toFixed(1)}%` : '--%';
+                const tempDisplay = Number.isFinite(item.temperature) ? `${item.temperature.toFixed(1)}` : '--';
                 const isOpen = !!openCameraTabs[idx];
                 const safeWebcamUrl = escapeHTML(item.webcamUrl || '');
 
@@ -1445,16 +1774,32 @@
                             </span>
                         </div>
 
-                        <!-- Humidity Display Box -->
-                        <div class="relative bg-[#070B14]/90 border border-[#1E293B] rounded-2xl px-5 py-5 flex items-center justify-between text-left shadow-inner overflow-hidden">
-                            <div class="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-sky-500/5 blur-2xl pointer-events-none"></div>
-                            <div>
-                                <span class="text-xs font-semibold uppercase tracking-widest text-slate-400 block">${t.humidityTitle}</span>
-                                <span class="text-[10px] font-mono text-sky-400 mt-0.5 block">Live ThingSpeak Sensor Value</span>
+                        <!-- Humidity & Temperature Grid -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Humidity Box -->
+                            <div class="relative bg-[#070B14]/90 border border-[#1E293B] rounded-2xl px-5 py-5 flex items-center justify-between text-left shadow-inner overflow-hidden">
+                                <div class="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-sky-500/5 blur-2xl pointer-events-none"></div>
+                                <div>
+                                    <span class="text-xs font-semibold uppercase tracking-widest text-slate-400 block" data-i18n="humidityTitle">Humidity</span>
+                                    <span class="text-[10px] font-mono text-sky-400 mt-0.5 block">ThingSpeak Field 2</span>
+                                </div>
+                                <div class="relative flex items-baseline gap-1">
+                                    <span class="text-3xl sm:text-4xl font-extrabold font-mono tabular-nums tracking-tight ${status.valueColor}">${escapeHTML(humidityDisplay.replace('%',''))}</span>
+                                    <span class="text-xl sm:text-2xl font-extrabold font-mono ${status.valueColor}">%</span>
+                                </div>
                             </div>
-                            <div class="relative flex items-baseline gap-1">
-                                <span class="text-4xl sm:text-5xl font-extrabold font-mono tabular-nums tracking-tight ${status.valueColor}">${escapeHTML(humidityDisplay.replace('%',''))}</span>
-                                <span class="text-2xl sm:text-3xl font-extrabold font-mono ${status.valueColor}">%</span>
+
+                            <!-- Temperature Box -->
+                            <div class="relative bg-[#070B14]/90 border border-[#1E293B] rounded-2xl px-5 py-5 flex items-center justify-between text-left shadow-inner overflow-hidden">
+                                <div class="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-amber-500/5 blur-2xl pointer-events-none"></div>
+                                <div>
+                                    <span class="text-xs font-semibold uppercase tracking-widest text-slate-400 block" data-i18n="temperatureTitle">Temperature</span>
+                                    <span class="text-[10px] font-mono text-amber-400 mt-0.5 block">ThingSpeak Field 5</span>
+                                </div>
+                                <div class="relative flex items-baseline gap-1">
+                                    <span class="text-3xl sm:text-4xl font-extrabold font-mono tabular-nums tracking-tight text-amber-400">${escapeHTML(tempDisplay)}</span>
+                                    <span class="text-xl sm:text-2xl font-extrabold font-mono text-amber-400">°C</span>
+                                </div>
                             </div>
                         </div>
 
