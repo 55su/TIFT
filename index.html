@@ -52,7 +52,7 @@
         .animate-marquee {
             display: inline-block;
             white-space: nowrap;
-            animation: marquee-scroll 18s linear infinite;
+            animation: marquee-scroll 20s linear infinite;
         }
         .animate-marquee:hover {
             animation-play-state: paused;
@@ -380,16 +380,16 @@
             </div>
         </header>
 
-        <!-- Persistent Broadcast Safety Ticker (Right-to-Left Marquee for Mobile) -->
-        <div id="emergency-ticker" class="bg-gradient-to-r from-red-600 via-rose-600 to-red-700 border-b border-red-500 text-white px-4 py-2.5 text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-between shadow-2xl overflow-hidden">
+        <!-- Persistent / Automatic Dynamic Safety Broadcast Ticker -->
+        <div id="emergency-ticker" class="bg-gradient-to-r from-red-600 via-rose-600 to-red-700 border-b border-red-500 text-white px-4 py-2.5 text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-between shadow-2xl overflow-hidden transition-colors duration-500">
             <div class="flex items-center gap-3 overflow-hidden w-full">
-                <span class="bg-black/30 px-2 py-0.5 rounded-md text-[10px] font-extrabold border border-red-400/30 shrink-0 z-10">🚨 SYSTEM BROADCAST</span>
+                <span id="ticker-badge" class="bg-black/30 px-2 py-0.5 rounded-md text-[10px] font-extrabold border border-white/25 shrink-0 z-10">🤖 AUTO ROAD ADVISORY</span>
                 <div class="overflow-hidden w-full relative">
-                    <span id="ticker-text" class="animate-marquee tracking-wide">ВНИМАНИЕ: Опасност от гъста мъгла на АМ Тракия. Спазвайте дистанция и намалете скоростта!</span>
+                    <span id="ticker-text" class="animate-marquee tracking-wide">Loading live road advisory...</span>
                 </div>
             </div>
             <div class="flex items-center gap-2 shrink-0 ml-4 z-10">
-                <button id="dismiss-broadcast-btn" onclick="clearBroadcast()" class="hidden text-[10px] bg-black/60 hover:bg-black px-2 py-0.5 rounded text-white cursor-pointer border border-red-400/40" title="Admin Quick Clear">✕ Clear</button>
+                <button id="dismiss-broadcast-btn" onclick="clearBroadcast()" class="hidden text-[10px] bg-black/60 hover:bg-black px-2 py-0.5 rounded text-white cursor-pointer border border-white/30" title="Revert to Auto Advisory">✕ Auto</button>
             </div>
         </div>
     </div>
@@ -501,20 +501,39 @@
                 </div>
             </div>
 
-            <!-- Broadcast Management -->
-            <div class="p-4 bg-slate-900/80 rounded-xl border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-inner">
-                <div>
-                    <span data-i18n="broadcastTitle" class="text-xs font-mono font-bold text-white uppercase tracking-wider block">Persistent Broadcast Message (Field 4)</span>
-                    <span data-i18n="broadcastSub" class="text-[11px] text-slate-400">Publish new alerts or completely delete/hide the broadcast.</span>
+            <!-- Broadcast Management & Quick Presets -->
+            <div class="p-4 bg-slate-900/80 rounded-xl border border-slate-800 space-y-4 shadow-inner">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <span data-i18n="broadcastTitle" class="text-xs font-mono font-bold text-white uppercase tracking-wider block">Broadcast Banner (Field 4 / Auto Mode)</span>
+                        <span data-i18n="broadcastSub" class="text-[11px] text-slate-400">When cleared/Auto, the banner automatically broadcasts live safe speed limits for every fog & ice status.</span>
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <input type="text" id="custom-broadcast-input" data-i18n-placeholder="broadcastPlaceholder" placeholder="Custom override message..." 
+                               class="bg-[#070B14] border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-500 w-full sm:w-64">
+                        <button onclick="pushBroadcastToThingSpeak()" data-i18n="publishBtn" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold text-xs uppercase tracking-wider rounded-xl transition-colors shrink-0 cursor-pointer shadow-md">
+                            Publish
+                        </button>
+                        <button onclick="deleteBroadcastCompletely()" data-i18n="deleteBroadcastBtn" class="px-3.5 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-mono text-xs uppercase rounded-xl transition-colors shrink-0 cursor-pointer" title="Clear manual override and return to automatic speed broadcasts">
+                            Auto Mode
+                        </button>
+                    </div>
                 </div>
-                <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <input type="text" id="custom-broadcast-input" data-i18n-placeholder="broadcastPlaceholder" placeholder="Type warning message..." 
-                           class="bg-[#070B14] border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-500 w-full sm:w-64">
-                    <button onclick="pushBroadcastToThingSpeak()" data-i18n="publishBtn" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold text-xs uppercase tracking-wider rounded-xl transition-colors shrink-0 cursor-pointer shadow-md">
-                        Publish
+
+                <!-- One-Click Quick Broadcast Presets -->
+                <div class="pt-3 border-t border-slate-800/80 flex flex-wrap items-center gap-2">
+                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold mr-1">Quick Presets:</span>
+                    <button type="button" onclick="applyBroadcastPreset('FOG')" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 text-[11px] font-mono cursor-pointer transition-colors">
+                        🔴 Dense Fog — 50 km/h
                     </button>
-                    <button onclick="deleteBroadcastCompletely()" data-i18n="deleteBroadcastBtn" class="px-3.5 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 font-mono text-xs uppercase rounded-xl transition-colors shrink-0 cursor-pointer">
-                        Delete
+                    <button type="button" onclick="applyBroadcastPreset('LIKELY')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-[11px] font-mono cursor-pointer transition-colors">
+                        🟡 Fog Likely — 80 km/h
+                    </button>
+                    <button type="button" onclick="applyBroadcastPreset('ICE')" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-[11px] font-mono cursor-pointer transition-colors">
+                        ❄️ Black Ice Risk — 60 km/h
+                    </button>
+                    <button type="button" onclick="applyBroadcastPreset('CLEAR')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-mono cursor-pointer transition-colors">
+                        🟢 Clear Road — 140 km/h
                     </button>
                 </div>
             </div>
@@ -570,11 +589,14 @@
 
                 <!-- Terminal Log & MakeCode Reference Toggle -->
                 <div class="space-y-3">
-                    <div class="flex items-center justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">Live BLE UART Console</span>
                         <div class="flex items-center gap-3">
+                            <button type="button" onclick="exportBleCsv()" class="text-[11px] font-mono text-emerald-400 hover:text-emerald-300 underline cursor-pointer">
+                                📥 Export Session CSV (<span id="ble-csv-count">0</span>)
+                            </button>
                             <button type="button" onclick="toggleMakeCodeBox()" class="text-[11px] font-mono text-amber-400 hover:text-amber-300 underline cursor-pointer">
-                                📋 View / Copy micro:bit MakeCode
+                                📋 View / Copy MakeCode
                             </button>
                             <button type="button" id="bleClearLogBtn" class="text-[11px] font-mono text-slate-400 hover:text-sky-400 cursor-pointer">
                                 Clear Log
@@ -675,11 +697,11 @@ basic.forever(function () {
                 sessionVisitors: "Live Visitors",
                 adminPanelTitle: "Administrator Control Panel",
                 adminLogoutBtn: "Log Out Admin",
-                broadcastTitle: "Persistent Broadcast Message",
-                broadcastSub: "Publish new alerts or completely delete/hide the broadcast.",
-                broadcastPlaceholder: "Type warning message...",
+                broadcastTitle: "Broadcast Banner (Field 4 / Auto Mode)",
+                broadcastSub: "When cleared/Auto, the banner automatically broadcasts live safe speed limits for every fog & ice status.",
+                broadcastPlaceholder: "Custom override message...",
                 publishBtn: "Publish",
-                deleteBroadcastBtn: "Delete",
+                deleteBroadcastBtn: "Auto Mode",
                 adminModalTitle: "Admin Portal Login",
                 adminModalSub: "Restricted access for system administrators.",
                 adminUserLabel: "Admin Username",
@@ -690,6 +712,11 @@ basic.forever(function () {
                 fogActive: "Fog Active",
                 humidityTitle: "Humidity",
                 temperatureTitle: "Temperature",
+                dewPointTitle: "Dew Point",
+                blackIceTitle: "Road Surface",
+                blackIceRisk: "BLACK ICE RISK",
+                surfaceNormal: "DRY / NORMAL",
+                condensationNear: "Condensation Alert",
                 estVisibility: "Est. Visibility",
                 safeSpeed: "Safe Speed Limit",
                 safetyAdvice: "Safety Advice:",
@@ -705,7 +732,15 @@ basic.forever(function () {
                 adviceClear: "Normal driving conditions. Visibility is optimal.",
                 adviceMist: "Watch for localized patches of mist in low areas.",
                 adviceFogLikely: "Reduce speed and increase following distance.",
-                adviceFog: "Severe visibility risk! Turn on fog lights and slow down."
+                adviceFog: "Severe visibility risk! Turn on fog lights and slow down.",
+                adviceBlackIce: "CRITICAL: Sub-zero moisture detected! High risk of black ice. Avoid sudden braking and reduce speed to 60 km/h.",
+                autoBadge: "🤖 AUTO ROAD ADVISORY",
+                manualBadge: "🚨 ADMIN BROADCAST",
+                autoBroadcastClear: "CLEAR ROAD — Optimal visibility on АМ \"Тракия\". Safe Speed Limit: 140 km/h.",
+                autoBroadcastMist: "MIST RISK — Localized mist patches detected on АМ \"Тракия\". Safe Speed Limit: 110 km/h.",
+                autoBroadcastFogLikely: "FOG LIKELY — Reduced visibility developing on АМ \"Тракия\". Safe Speed Limit: 80 km/h.",
+                autoBroadcastFog: "DENSE FOG — Severe visibility hazard on АМ \"Тракия\"! Turn on fog lights. Safe Speed Limit: 50 km/h.",
+                autoBroadcastIce: "BLACK ICE & FOG WARNING — Freezing moisture on АМ \"Тракия\"! Safe Speed Limit: 50–60 km/h."
             },
             bg: {
                 subtitleTag: "Технология срещу мъгла",
@@ -721,11 +756,11 @@ basic.forever(function () {
                 sessionVisitors: "Посетители",
                 adminPanelTitle: "Контролен панел на администратора",
                 adminLogoutBtn: "Изход от админ",
-                broadcastTitle: "Постоянно съобщение за спешни случаи",
-                broadcastSub: "Публикувайте нови сигнали или изтрийте/скрийте изцяло излъчването.",
-                broadcastPlaceholder: "Въведете предупреждение...",
+                broadcastTitle: "Лента за предупреждения (Field 4 / Авто режим)",
+                broadcastSub: "В Авто режим системата автоматично показва безопасната скорост според текущата мъгла и температура.",
+                broadcastPlaceholder: "Ръчно съобщение...",
                 publishBtn: "Публикувай",
-                deleteBroadcastBtn: "Изтрий",
+                deleteBroadcastBtn: "Авто режим",
                 adminModalTitle: "Вход за администратори",
                 adminModalSub: "Ограничен достъп за системни администратори.",
                 adminUserLabel: "Админ потребител",
@@ -736,8 +771,13 @@ basic.forever(function () {
                 fogActive: "Мъгла",
                 humidityTitle: "Влажност",
                 temperatureTitle: "Температура",
+                dewPointTitle: "Точка на оросяване",
+                blackIceTitle: "Настилка",
+                blackIceRisk: "РИСК ОТ ПОЛЕДИЦА",
+                surfaceNormal: "НОРМАЛНА",
+                condensationNear: "Конденз / Близка мъгла",
                 estVisibility: "Видимост",
-                safeSpeed: "Препоръчителна скорост",
+                safeSpeed: "Безопасна скорост",
                 safetyAdvice: "Съвет за безопасност:",
                 hideCamera: "Скрий камерата",
                 seeCamera: "Виж камера на живо",
@@ -751,7 +791,15 @@ basic.forever(function () {
                 adviceClear: "Нормални условия за шофиране. Видимостта е оптимална.",
                 adviceMist: "Внимавайте за локални участъци с мъгла в ниските зони.",
                 adviceFogLikely: "Намалете скоростта и увеличете дистанцията.",
-                adviceFog: "Сериозен риск за видимостта! Включете фарове за мъгла и намалете скоростта."
+                adviceFog: "Сериозен риск за видимостта! Включете фарове за мъгла и намалете скоростта.",
+                adviceBlackIce: "КРИТИЧНО: Висока влажност при ниска температура! Опасност от черен лед. Намалете до 60 км/ч.",
+                autoBadge: "🤖 АВТОМАТИЧЕН СИГНАЛ",
+                manualBadge: "🚨 АДМИН СЪОБЩЕНИЕ",
+                autoBroadcastClear: "ЧИСТ ПЪТ — Оптимална видимост на АМ \"Тракия\". Безопасна скорост: 140 км/ч.",
+                autoBroadcastMist: "РИСК ОТ МЪГЛА — Възможни локални мъгли на АМ \"Тракия\". Безопасна скорост: 110 км/ч.",
+                autoBroadcastFogLikely: "ВЕРОЯТНА МЪГЛА — Намалена видимост на АМ \"Тракия\". Безопасна скорост: 80 км/ч.",
+                autoBroadcastFog: "ГЪСТА МЪГЛА — Опасно ниска видимост на АМ \"Тракия\"! Включете фарове за мъгла. Безопасна скорост: 50 км/ч.",
+                autoBroadcastIce: "ОПАСНОСТ ОТ ЧЕРЕН ЛЕД И МЪГЛА — Замръзваща влага на АМ \"Тракия\"! Безопасна скорост: 50–60 км/ч."
             }
         };
 
@@ -759,7 +807,6 @@ basic.forever(function () {
             currentLang = currentLang === 'bg' ? 'en' : 'bg';
             localStorage.setItem('tift_lang', currentLang);
             applyTranslations();
-            fetchThingSpeakBroadcast();
             refreshTelemetry();
         }
 
@@ -786,7 +833,7 @@ basic.forever(function () {
             POLL_INTERVAL_MS: 15000,
             HIGHWAYS: [
                 {
-                    name: 'АМ "Тракия"',
+                    name: 'АМ \"Тракия\"',
                     thingSpeakLastUrl: `${THINGSPEAK_BASE_URL}/fields/1/last.json?api_key=${THINGSPEAK_READ_KEY}`,
                     thingSpeakHistoryUrl: `${THINGSPEAK_BASE_URL}/fields/2.json?api_key=${THINGSPEAK_READ_KEY}&results=10`,
                     demoHumidity: 89,
@@ -808,6 +855,8 @@ basic.forever(function () {
         let currentGpsSpeedKmH = 0;
         let globalMaxSpeedLimit = 140;
         let previousGpsPosition = null;
+        let latestHighwayStatus = null;
+        let lastOverspeedBeepTime = 0;
 
         async function writeToThingSpeak(params) {
             const query = new URLSearchParams({ api_key: THINGSPEAK_WRITE_KEY, ...params });
@@ -884,37 +933,65 @@ basic.forever(function () {
             }
         }
 
-        async function fetchThingSpeakBroadcast() {
+        // Automatic & Manual Broadcast Controller
+        async function fetchThingSpeakBroadcast(statusObj = latestHighwayStatus) {
             const ticker = document.getElementById('emergency-ticker');
             const textEl = document.getElementById('ticker-text');
+            const badgeEl = document.getElementById('ticker-badge');
             const clearBtn = document.getElementById('dismiss-broadcast-btn');
             const isAdmin = localStorage.getItem('tift_admin_logged') === 'true';
+            const t = TRANSLATIONS[currentLang];
 
-            let broadcastMsg = '';
+            let manualMsg = '';
             try {
                 const res = await fetch(`${PROGRAMMER_CONFIG.TS_FEEDS.broadcast}&_=${Date.now()}`, { cache: 'no-store' });
                 if (res.ok) {
                     const data = await res.json();
                     const val = parseThingSpeakField(data, 4);
                     if (val !== null) {
-                        broadcastMsg = String(val);
+                        manualMsg = String(val).trim();
                     }
                 }
             } catch (e) {
                 console.warn('Broadcast fetch warning:', e);
             }
 
-            if (!broadcastMsg || broadcastMsg.trim() === '' || broadcastMsg === 'null' || broadcastMsg === 'DELETED') {
-                if (ticker) ticker.classList.add('hidden');
+            if (ticker) ticker.classList.remove('hidden');
+
+            // If Admin set a custom manual override in Field 4 (and not DELETED)
+            if (manualMsg && manualMsg !== 'null' && manualMsg !== 'DELETED') {
+                if (textEl) textEl.textContent = manualMsg;
+                if (badgeEl) badgeEl.textContent = t.manualBadge;
+                if (ticker) {
+                    ticker.className = "bg-gradient-to-r from-red-600 via-rose-600 to-red-700 border-b border-red-500 text-white px-4 py-2.5 text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-between shadow-2xl overflow-hidden transition-colors duration-500";
+                }
+                if (clearBtn) {
+                    if (isAdmin) clearBtn.classList.remove('hidden');
+                    else clearBtn.classList.add('hidden');
+                }
                 return;
             }
 
-            if (textEl) textEl.textContent = broadcastMsg;
-            if (ticker) ticker.classList.remove('hidden');
+            // Otherwise: Automatic Status-Driven Safe Speed Broadcast!
+            if (clearBtn) clearBtn.classList.add('hidden');
+            if (badgeEl) badgeEl.textContent = t.autoBadge;
 
-            if (clearBtn && isAdmin) {
-                clearBtn.classList.remove('hidden');
+            const activeStatus = statusObj || calculateFogStatus(89, 10);
+            if (textEl) textEl.textContent = activeStatus.autoBroadcastText;
+            if (ticker) {
+                ticker.className = `${activeStatus.tickerGradient} border-b ${activeStatus.tickerBorder} text-white px-4 py-2.5 text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-between shadow-2xl overflow-hidden transition-colors duration-500`;
             }
+        }
+
+        function applyBroadcastPreset(type) {
+            const input = document.getElementById('custom-broadcast-input');
+            if (!input) return;
+            const t = TRANSLATIONS[currentLang];
+            if (type === 'FOG') input.value = t.autoBroadcastFog;
+            else if (type === 'LIKELY') input.value = t.autoBroadcastFogLikely;
+            else if (type === 'ICE') input.value = t.autoBroadcastIce;
+            else if (type === 'CLEAR') input.value = t.autoBroadcastClear;
+            pushBroadcastToThingSpeak();
         }
 
         async function pushBroadcastToThingSpeak() {
@@ -925,10 +1002,6 @@ basic.forever(function () {
                 try {
                     const entryId = await writeToThingSpeak({ field4: msg });
                     if (entryId > 0) {
-                        const textEl = document.getElementById('ticker-text');
-                        const ticker = document.getElementById('emergency-ticker');
-                        if (textEl) textEl.textContent = msg;
-                        if (ticker) ticker.classList.remove('hidden');
                         input.value = '';
                         alert('Broadcast published successfully to ThingSpeak!');
                         fetchThingSpeakBroadcast();
@@ -945,9 +1018,8 @@ basic.forever(function () {
             try {
                 const entryId = await writeToThingSpeak({ field4: 'DELETED' });
                 if (entryId > 0) {
-                    const ticker = document.getElementById('emergency-ticker');
-                    if (ticker) ticker.classList.add('hidden');
-                    alert('Broadcast deleted from ThingSpeak feed.');
+                    alert('Switched back to Automatic Safe-Speed Broadcasts!');
+                    fetchThingSpeakBroadcast();
                 } else {
                     alert('ThingSpeak rate limit: please wait 15 seconds between updates.');
                 }
@@ -998,8 +1070,6 @@ basic.forever(function () {
                     },
                     { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
                 );
-            } else {
-                console.warn("Geolocation is not supported by this browser.");
             }
         }
 
@@ -1022,9 +1092,7 @@ basic.forever(function () {
                                 currentLat, 
                                 currentLon
                             );
-                            
                             const timeSeconds = (currentTime - previousGpsPosition.time) / 1000.0;
-                            
                             if (timeSeconds > 0) {
                                 const calculatedMps = distanceMeters / timeSeconds;
                                 currentGpsSpeedKmH = Math.round(calculatedMps * 3.6);
@@ -1042,11 +1110,7 @@ basic.forever(function () {
                     (err) => { 
                         console.warn('GPS watch error:', err.message); 
                     },
-                    { 
-                        enableHighAccuracy: true, 
-                        maximumAge: 1000, 
-                        timeout: 10000 
-                    }
+                    { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
                 );
             }
         }
@@ -1054,17 +1118,32 @@ basic.forever(function () {
         function getHaversineDistance(lat1, lon1, lat2, lon2) {
             const R = 6371000;
             const toRad = (deg) => (deg * Math.PI) / 180;
-
             const dLat = toRad(lat2 - lat1);
             const dLon = toRad(lon2 - lon1);
-
             const a = 
                 Math.sin(dLat / 2) * Math.sin(dLat / 2) +
                 Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
                 Math.sin(dLon / 2) * Math.sin(dLon / 2);
-
             const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
             return R * c;
+        }
+
+        function playWarningBeep() {
+            if (!audioAlertEnabled) return;
+            unlockAudioContext();
+            if (!sharedAudioCtx) return;
+            try {
+                const osc = sharedAudioCtx.createOscillator();
+                const gain = sharedAudioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, sharedAudioCtx.currentTime);
+                gain.gain.setValueAtTime(0.15, sharedAudioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, sharedAudioCtx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(sharedAudioCtx.destination);
+                osc.start();
+                osc.stop(sharedAudioCtx.currentTime + 0.35);
+            } catch (e) {}
         }
 
         function updateGpsSpeedSign() {
@@ -1076,6 +1155,11 @@ basic.forever(function () {
             
             if (currentGpsSpeedKmH > globalMaxSpeedLimit) {
                 widgetEl.style.borderColor = '#EF4444';
+                const now = Date.now();
+                if (now - lastOverspeedBeepTime > 5000) {
+                    lastOverspeedBeepTime = now;
+                    playWarningBeep();
+                }
             } else {
                 widgetEl.style.borderColor = '#10B981';
             }
@@ -1119,6 +1203,7 @@ basic.forever(function () {
                     ? `🔔 <span>${currentLang === 'bg' ? 'Звук: ВКЛ' : 'Sound: ON'}</span>`
                     : `🔕 <span>${currentLang === 'bg' ? 'Звук: ИЗКЛ' : 'Sound: OFF'}</span>`;
             }
+            if (audioAlertEnabled) playWarningBeep();
         }
 
         function openAdminModal() {
@@ -1178,7 +1263,6 @@ basic.forever(function () {
             const getY = (val) => padTop + plotH - ((val / 100) * plotH);
 
             let svgContent = '';
-            
             const y80 = getY(80);
             const y55 = getY(55);
             const y30 = getY(30);
@@ -1276,11 +1360,26 @@ basic.forever(function () {
             });
         }
 
-        function calculateFogStatus(humidity) {
+        // Magnus-Tetens Dew Point Formula (°C)
+        function calculateDewPoint(tempC, humidity) {
+            const a = 17.625;
+            const b = 243.04;
+            const rh = Math.min(100, Math.max(1, humidity));
+            const alpha = Math.log(rh / 100) + ((a * tempC) / (b + tempC));
+            return (b * alpha) / (a - alpha);
+        }
+
+        function calculateFogStatus(humidity, temperature = 15) {
             const h = Number(humidity);
+            const temp = Number.isFinite(Number(temperature)) ? Number(temperature) : 15;
             const t = TRANSLATIONS[currentLang];
             const clampedHumidity = Number.isFinite(h) ? Math.min(100, Math.max(0, h)) : 0;
             const dynamicOpacity = Math.min(0.95, 0.18 + (clampedHumidity / 100) * 0.77);
+
+            const dewPoint = Number.isFinite(h) ? calculateDewPoint(temp, h) : 0;
+            const dewSpread = temp - dewPoint;
+            const isBlackIceRisk = Number.isFinite(h) && temp <= 2.0 && h >= 75;
+            const isCondensationNear = Number.isFinite(h) && dewSpread <= 2.5;
 
             if (!Number.isFinite(h)) {
                 return {
@@ -1293,6 +1392,12 @@ basic.forever(function () {
                     visibility: 'Unknown',
                     recommendedSpeed: '-- km/h',
                     maxSpeedLimit: 140,
+                    dewPointText: '-- °C',
+                    isBlackIceRisk: false,
+                    isCondensationNear: false,
+                    autoBroadcastText: t.autoBroadcastClear,
+                    tickerGradient: 'bg-gradient-to-r from-slate-700 via-slate-800 to-slate-900',
+                    tickerBorder: 'border-slate-600',
                     fogOpacity: 0,
                     fogColor: '#64748b',
                     skyTop: '#070b14',
@@ -1309,10 +1414,18 @@ basic.forever(function () {
                     accentBorder: 'border-t-4 border-t-[#10B981]',
                     dotColor: 'bg-[#10B981]',
                     valueColor: 'text-[#10B981]',
-                    advice: t.adviceClear,
+                    advice: isBlackIceRisk ? t.adviceBlackIce : t.adviceClear,
                     visibility: '> 1,000 m',
-                    recommendedSpeed: '140 km/h',
-                    maxSpeedLimit: 140,
+                    recommendedSpeed: isBlackIceRisk ? '60 km/h' : '140 km/h',
+                    maxSpeedLimit: isBlackIceRisk ? 60 : 140,
+                    dewPointText: `${dewPoint.toFixed(1)}°C`,
+                    isBlackIceRisk,
+                    isCondensationNear,
+                    autoBroadcastText: isBlackIceRisk ? t.autoBroadcastIce : t.autoBroadcastClear,
+                    tickerGradient: isBlackIceRisk
+                        ? 'bg-gradient-to-r from-cyan-700 via-sky-700 to-blue-800'
+                        : 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700',
+                    tickerBorder: isBlackIceRisk ? 'border-cyan-400' : 'border-emerald-400',
                     fogOpacity: 0,
                     fogColor: '#10B981',
                     skyTop: '#051b2c',
@@ -1328,10 +1441,16 @@ basic.forever(function () {
                     accentBorder: 'border-t-4 border-t-[#38BDF8]',
                     dotColor: 'bg-[#38BDF8]',
                     valueColor: 'text-[#38BDF8]',
-                    advice: t.adviceMist,
+                    advice: isBlackIceRisk ? t.adviceBlackIce : t.adviceMist,
                     visibility: '500 – 1,000 m',
-                    recommendedSpeed: '110 km/h',
-                    maxSpeedLimit: 110,
+                    recommendedSpeed: isBlackIceRisk ? '60 km/h' : '110 km/h',
+                    maxSpeedLimit: isBlackIceRisk ? 60 : 110,
+                    dewPointText: `${dewPoint.toFixed(1)}°C`,
+                    isBlackIceRisk,
+                    isCondensationNear,
+                    autoBroadcastText: isBlackIceRisk ? t.autoBroadcastIce : t.autoBroadcastMist,
+                    tickerGradient: 'bg-gradient-to-r from-sky-600 via-blue-600 to-sky-700',
+                    tickerBorder: 'border-sky-400',
                     fogOpacity: dynamicOpacity,
                     fogColor: '#38BDF8',
                     skyTop: '#09253d',
@@ -1347,10 +1466,16 @@ basic.forever(function () {
                     accentBorder: 'border-t-4 border-t-[#F59E0B]',
                     dotColor: 'bg-[#F59E0B]',
                     valueColor: 'text-[#F59E0B]',
-                    advice: t.adviceFogLikely,
+                    advice: isBlackIceRisk ? t.adviceBlackIce : t.adviceFogLikely,
                     visibility: '150 – 500 m',
-                    recommendedSpeed: '80 km/h',
-                    maxSpeedLimit: 80,
+                    recommendedSpeed: isBlackIceRisk ? '60 km/h' : '80 km/h',
+                    maxSpeedLimit: isBlackIceRisk ? 60 : 80,
+                    dewPointText: `${dewPoint.toFixed(1)}°C`,
+                    isBlackIceRisk,
+                    isCondensationNear,
+                    autoBroadcastText: isBlackIceRisk ? t.autoBroadcastIce : t.autoBroadcastFogLikely,
+                    tickerGradient: 'bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700',
+                    tickerBorder: 'border-amber-400',
                     fogOpacity: dynamicOpacity,
                     fogColor: '#F59E0B',
                     skyTop: '#291d0a',
@@ -1365,10 +1490,16 @@ basic.forever(function () {
                 accentBorder: 'border-t-4 border-t-[#EF4444]',
                 dotColor: 'bg-[#EF4444]',
                 valueColor: 'text-[#EF4444]',
-                advice: t.adviceFog,
+                advice: isBlackIceRisk ? t.adviceBlackIce : t.adviceFog,
                 visibility: '< 150 m',
                 recommendedSpeed: '50 km/h',
                 maxSpeedLimit: 50,
+                dewPointText: `${dewPoint.toFixed(1)}°C`,
+                isBlackIceRisk,
+                isCondensationNear,
+                autoBroadcastText: isBlackIceRisk ? t.autoBroadcastIce : t.autoBroadcastFog,
+                tickerGradient: 'bg-gradient-to-r from-red-600 via-rose-600 to-red-700',
+                tickerBorder: 'border-red-500',
                 fogOpacity: dynamicOpacity,
                 fogColor: '#EF4444',
                 skyTop: '#2b0b0b',
@@ -1379,12 +1510,13 @@ basic.forever(function () {
         }
 
         // ==========================================
-        // ADMIN WEB BLUETOOTH (BLE) BRIDGE LOGIC
+        // ADMIN WEB BLUETOOTH (BLE) BRIDGE & CSV LOG
         // ==========================================
         const UART_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
         const UART_TX_CHARACTERISTIC_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
         let bleLastUploadTime = 0;
         let bleRxBuffer = "";
+        let bleSessionRecords = [];
 
         function bleLog(msg, type = "info") {
             const logDiv = document.getElementById("ble-log");
@@ -1400,6 +1532,22 @@ basic.forever(function () {
             line.className = colorClass;
             line.textContent = `[${time}] ${msg}`;
             logDiv.prepend(line);
+        }
+
+        function exportBleCsv() {
+            if (bleSessionRecords.length === 0) {
+                alert("No BLE telemetry packets recorded yet in this session.");
+                return;
+            }
+            const headers = "Timestamp,Humidity_Percent,Temperature_C,DewPoint_C,SafeSpeed_kmh\n";
+            const rows = bleSessionRecords.map(r => `${r.timestamp},${r.humidity},${r.temp},${r.dewPoint},${r.safeSpeed}`).join("\n");
+            const blob = new Blob([headers + rows], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `tift_ble_telemetry_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
         }
 
         function setBleConnectionStatus(connected) {
@@ -1434,6 +1582,18 @@ basic.forever(function () {
                 return;
             }
 
+            const statusCalc = calculateFogStatus(hum, temp);
+            const dp = calculateDewPoint(temp, hum).toFixed(1);
+            bleSessionRecords.push({
+                timestamp: new Date().toISOString(),
+                humidity: hum,
+                temp: temp,
+                dewPoint: dp,
+                safeSpeed: statusCalc.maxSpeedLimit
+            });
+            const csvCountEl = document.getElementById("ble-csv-count");
+            if (csvCountEl) csvCountEl.textContent = bleSessionRecords.length;
+
             const humEl = document.getElementById("ble-val-humidity");
             const tempEl = document.getElementById("ble-val-temp");
             const entryEl = document.getElementById("ble-val-entry");
@@ -1441,7 +1601,7 @@ basic.forever(function () {
 
             if (humEl) humEl.textContent = `${hum.toFixed(0)}%`;
             if (tempEl) tempEl.textContent = `${temp.toFixed(0)}°C`;
-            bleLog(`BLE Packet -> Humidity: ${hum}% | Temp: ${temp}°C`, "data");
+            bleLog(`BLE Packet -> Humidity: ${hum}% | Temp: ${temp}°C | DewPoint: ${dp}°C`, "data");
 
             const now = Date.now();
             if (now - bleLastUploadTime >= 15000) {
@@ -1465,7 +1625,6 @@ basic.forever(function () {
         document.addEventListener('DOMContentLoaded', () => {
             applyTranslations();
             fetchThingSpeakVisitorCounter();
-            fetchThingSpeakBroadcast();
             checkAdminSession();
             setTimeout(requestGeolocationPermission, 1200);
 
@@ -1540,7 +1699,6 @@ basic.forever(function () {
             pollIntervalTimer = setInterval(() => {
                 refreshTelemetry();
                 fetchThingSpeakVisitorCounter();
-                fetchThingSpeakBroadcast();
             }, PROGRAMMER_CONFIG.POLL_INTERVAL_MS);
         });
 
@@ -1636,8 +1794,13 @@ basic.forever(function () {
             readings.forEach(r => { if (Number.isFinite(r.humidity)) { total += r.humidity; valid++; } });
             if (valid > 0 && summaryAvgEl) summaryAvgEl.textContent = `${(total / valid).toFixed(1)}%`;
 
+            if (readings.length > 0) {
+                latestHighwayStatus = calculateFogStatus(readings[0].humidity, readings[0].temperature);
+                fetchThingSpeakBroadcast(latestHighwayStatus);
+            }
+
             const filteredReadings = readings.filter(item => {
-                const status = calculateFogStatus(item.humidity);
+                const status = calculateFogStatus(item.humidity, item.temperature);
                 if (currentFilter === 'FOG') return status.hasFog;
                 if (currentFilter === 'CLEAR') return !status.hasFog;
                 return true;
@@ -1656,7 +1819,7 @@ basic.forever(function () {
             }
 
             grid.innerHTML = filteredReadings.map((item, idx) => {
-                const status = calculateFogStatus(item.humidity);
+                const status = calculateFogStatus(item.humidity, item.temperature);
                 globalMaxSpeedLimit = status.maxSpeedLimit;
                 updateGpsSpeedSign();
 
@@ -1768,10 +1931,17 @@ basic.forever(function () {
 
                         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                             <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight leading-snug">${escapeHTML(item.name)}</h2>
-                            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-mono font-extrabold tracking-wider border shrink-0 self-start shadow-sm ${status.badgeBg}">
-                                <span class="w-2.5 h-2.5 rounded-full ${status.dotColor}"></span>
-                                ${escapeHTML(status.label)}
-                            </span>
+                            <div class="flex flex-wrap items-center gap-2 self-start">
+                                ${status.isBlackIceRisk ? `
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono font-extrabold tracking-wider border bg-cyan-500/20 text-cyan-300 border-cyan-400/50 shadow-sm animate-pulse">
+                                        ❄️ ${escapeHTML(t.blackIceRisk)}
+                                    </span>
+                                ` : ''}
+                                <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-mono font-extrabold tracking-wider border shrink-0 shadow-sm ${status.badgeBg}">
+                                    <span class="w-2.5 h-2.5 rounded-full ${status.dotColor}"></span>
+                                    ${escapeHTML(status.label)}
+                                </span>
+                            </div>
                         </div>
 
                         <!-- Humidity & Temperature Grid -->
@@ -1780,7 +1950,7 @@ basic.forever(function () {
                             <div class="relative bg-[#070B14]/90 border border-[#1E293B] rounded-2xl px-5 py-5 flex items-center justify-between text-left shadow-inner overflow-hidden">
                                 <div class="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-sky-500/5 blur-2xl pointer-events-none"></div>
                                 <div>
-                                    <span class="text-xs font-semibold uppercase tracking-widest text-slate-400 block" data-i18n="humidityTitle">Humidity</span>
+                                    <span class="text-xs font-semibold uppercase tracking-widest text-slate-400 block" data-i18n="humidityTitle">${t.humidityTitle}</span>
                                     <span class="text-[10px] font-mono text-sky-400 mt-0.5 block">ThingSpeak Field 2</span>
                                 </div>
                                 <div class="relative flex items-baseline gap-1">
@@ -1793,7 +1963,7 @@ basic.forever(function () {
                             <div class="relative bg-[#070B14]/90 border border-[#1E293B] rounded-2xl px-5 py-5 flex items-center justify-between text-left shadow-inner overflow-hidden">
                                 <div class="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-amber-500/5 blur-2xl pointer-events-none"></div>
                                 <div>
-                                    <span class="text-xs font-semibold uppercase tracking-widest text-slate-400 block" data-i18n="temperatureTitle">Temperature</span>
+                                    <span class="text-xs font-semibold uppercase tracking-widest text-slate-400 block" data-i18n="temperatureTitle">${t.temperatureTitle}</span>
                                     <span class="text-[10px] font-mono text-amber-400 mt-0.5 block">ThingSpeak Field 5</span>
                                 </div>
                                 <div class="relative flex items-baseline gap-1">
@@ -1803,16 +1973,26 @@ basic.forever(function () {
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3">
-                            <div class="bg-[#070B14]/60 border border-[#1E293B] rounded-2xl p-4 text-left shadow-inner">
-                                <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 block font-bold">${t.estVisibility}</span>
-                                <span class="text-sm sm:text-base font-mono font-bold text-slate-100 mt-1 block">${escapeHTML(status.visibility)}</span>
+                        <!-- Visibility, Safe Speed, Dew Point & Surface Condition -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div class="bg-[#070B14]/60 border border-[#1E293B] rounded-2xl p-3.5 text-left shadow-inner">
+                                <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-bold">${t.estVisibility}</span>
+                                <span class="text-sm font-mono font-bold text-slate-100 mt-1 block">${escapeHTML(status.visibility)}</span>
                             </div>
-                            <div class="bg-[#070B14]/60 border border-[#1E293B] rounded-2xl p-4 text-left shadow-inner">
-                                <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 block font-bold">${t.safeSpeed}</span>
-                                <span class="text-sm sm:text-base font-mono font-bold ${status.valueColor} mt-1 block">${escapeHTML(status.recommendedSpeed)}</span>
+                            <div class="bg-[#070B14]/60 border border-[#1E293B] rounded-2xl p-3.5 text-left shadow-inner">
+                                <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-bold">${t.safeSpeed}</span>
+                                <span class="text-sm font-mono font-bold ${status.valueColor} mt-1 block">${escapeHTML(status.recommendedSpeed)}</span>
+                            </div>
+                            <div class="bg-[#070B14]/60 border border-[#1E293B] rounded-2xl p-3.5 text-left shadow-inner">
+                                <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-bold">${t.dewPointTitle}</span>
+                                <span class="text-sm font-mono font-bold ${status.isCondensationNear ? 'text-amber-300' : 'text-sky-300'} mt-1 block">${escapeHTML(status.dewPointText)}</span>
+                            </div>
+                            <div class="bg-[#070B14]/60 border border-[#1E293B] rounded-2xl p-3.5 text-left shadow-inner">
+                                <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-bold">${t.blackIceTitle}</span>
+                                <span class="text-xs font-mono font-bold ${status.isBlackIceRisk ? 'text-cyan-300' : 'text-emerald-400'} mt-1 block">${status.isBlackIceRisk ? '❄️ ICE RISK' : '✓ OK'}</span>
                             </div>
                         </div>
+
                         <div class="text-xs sm:text-sm text-slate-300 font-medium bg-slate-900/60 p-4 rounded-2xl border border-slate-800 text-left shadow-sm">
                             <span class="text-sky-400 font-bold uppercase tracking-wider block mb-1">${t.safetyAdvice}</span>
                             ${escapeHTML(status.advice)}
